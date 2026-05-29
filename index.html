@@ -1,1 +1,608 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="content-type" content="text/html; charset=utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CHATBOT</title>
+  <style>
+    :root {
+      --page: #f4f7fb;
+      --panel: #ffffff;
+      --ink: #172033;
+      --muted: #667085;
+      --line: #d8dfeb;
+      --brand: #4967e8;
+      --brand-dark: #3551ca;
+      --bot: #eef4ff;
+      --user: #202938;
+      --warn-bg: #fff8ed;
+      --warn-line: #ffd59a;
+      --warn-ink: #9b3d18;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      height: 100%;
+    }
+
+    body {
+      margin: 0;
+      background: linear-gradient(135deg, #edf3ff 0%, #ffffff 38%, #f4f7fb 100%);
+      color: var(--ink);
+      font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    .app {
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      width: min(100%, 960px);
+      min-height: 100dvh;
+      margin: 0 auto;
+      background: rgba(255, 255, 255, 0.9);
+      border-inline: 1px solid var(--line);
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 1rem clamp(1rem, 4vw, 1.75rem);
+      border-bottom: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.94);
+    }
+
+    .identity {
+      display: flex;
+      align-items: center;
+      min-width: 0;
+      gap: 0.85rem;
+    }
+
+    .avatar {
+      display: grid;
+      flex: 0 0 auto;
+      width: 3.1rem;
+      height: 3.1rem;
+      place-items: center;
+      border-radius: 1rem;
+      background: linear-gradient(135deg, #4967e8, #20b889);
+      color: #fff;
+      font-weight: 800;
+      font-size: 1.1rem;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.4rem, 3vw, 1.9rem);
+      line-height: 1.1;
+      letter-spacing: 0;
+    }
+
+    .tagline {
+      margin: 0.3rem 0 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+      line-height: 1.45;
+    }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      color: #17634f;
+      font-size: 0.9rem;
+      white-space: nowrap;
+    }
+
+    .status::before {
+      content: "";
+      width: 0.6rem;
+      height: 0.6rem;
+      border-radius: 999px;
+      background: #20b889;
+      box-shadow: 0 0 0 0.28rem rgba(32, 184, 137, 0.16);
+    }
+
+    main {
+      overflow-y: auto;
+      padding: 1rem clamp(1rem, 4vw, 1.75rem);
+      scroll-behavior: smooth;
+    }
+
+    .quick-actions,
+    .messages,
+    .composer,
+    .hint {
+      max-width: 820px;
+      margin-inline: auto;
+    }
+
+    .quick-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem;
+      margin-bottom: 1rem;
+    }
+
+    .chip {
+      appearance: none;
+      border: 1px solid #c9d3e3;
+      border-radius: 999px;
+      background: #fff;
+      color: #334155;
+      cursor: pointer;
+      font: inherit;
+      padding: 0.55rem 0.82rem;
+    }
+
+    .chip:hover {
+      border-color: var(--brand);
+      background: #f0f5ff;
+    }
+
+    .messages {
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+    }
+
+    .message {
+      display: flex;
+      align-items: flex-end;
+      gap: 0.65rem;
+    }
+
+    .message.user {
+      justify-content: flex-end;
+    }
+
+    .mini-avatar {
+      display: grid;
+      flex: 0 0 2rem;
+      width: 2rem;
+      height: 2rem;
+      place-items: center;
+      border-radius: 0.7rem;
+      background: #dce8ff;
+      color: #3551ca;
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    .bubble {
+      max-width: min(74ch, 78%);
+      padding: 0.8rem 1rem;
+      border-radius: 1rem;
+      border: 1px solid transparent;
+      line-height: 1.65;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .bot .bubble {
+      background: var(--bot);
+      border-color: #d4e3ff;
+      border-bottom-left-radius: 0.35rem;
+    }
+
+    .user .bubble {
+      background: var(--user);
+      color: #fff;
+      border-bottom-right-radius: 0.35rem;
+    }
+
+    .system .bubble {
+      width: fit-content;
+      max-width: 100%;
+      margin: 0 auto;
+      background: var(--warn-bg);
+      border-color: var(--warn-line);
+      color: var(--warn-ink);
+      font-size: 0.92rem;
+    }
+
+    .typing {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.32rem;
+      min-width: 3.5rem;
+    }
+
+    .typing span {
+      width: 0.42rem;
+      height: 0.42rem;
+      border-radius: 999px;
+      background: #4967e8;
+      animation: bounce 1s infinite ease-in-out;
+    }
+
+    .typing span:nth-child(2) {
+      animation-delay: 120ms;
+    }
+
+    .typing span:nth-child(3) {
+      animation-delay: 240ms;
+    }
+
+    form {
+      padding: 0.85rem clamp(1rem, 4vw, 1.75rem) 1rem;
+      border-top: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.96);
+    }
+
+    .composer {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: end;
+      gap: 0.7rem;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 3rem;
+      max-height: 10rem;
+      resize: none;
+      border: 1px solid #c9d3e3;
+      border-radius: 1rem;
+      padding: 0.82rem 0.95rem;
+      color: var(--ink);
+      background: #fff;
+      font: inherit;
+      line-height: 1.45;
+      outline: none;
+    }
+
+    textarea:focus {
+      border-color: var(--brand);
+      box-shadow: 0 0 0 0.2rem rgba(73, 103, 232, 0.15);
+    }
+
+    button[type="submit"] {
+      min-width: 5.5rem;
+      min-height: 3rem;
+      border: 0;
+      border-radius: 1rem;
+      background: var(--brand);
+      color: #fff;
+      cursor: pointer;
+      font: inherit;
+      font-weight: 800;
+    }
+
+    button[type="submit"]:hover {
+      background: var(--brand-dark);
+    }
+
+    button:disabled,
+    textarea:disabled {
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
+
+    .hint {
+      margin-top: 0.55rem;
+      color: var(--muted);
+      font-size: 0.82rem;
+      line-height: 1.35;
+    }
+
+    @keyframes bounce {
+      0%, 80%, 100% {
+        transform: translateY(0);
+        opacity: 0.42;
+      }
+      40% {
+        transform: translateY(-0.32rem);
+        opacity: 1;
+      }
+    }
+
+    @media (max-width: 640px) {
+      header {
+        align-items: flex-start;
+      }
+
+      .status {
+        display: none;
+      }
+
+      .bubble {
+        max-width: 86%;
+      }
+
+      .composer {
+        grid-template-columns: 1fr;
+      }
+
+      button[type="submit"] {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="identity">
+        <div class="avatar" aria-hidden="true">CB</div>
+        <div>
+          <h1>CHATBOT</h1>
+          <p class="tagline" id="tagline"></p>
+        </div>
+      </div>
+      <div class="status" id="statusText"></div>
+    </header>
+
+    <main id="chat">
+      <div class="quick-actions" aria-label="quick actions">
+        <button class="chip" type="button" data-prompt="tired"></button>
+        <button class="chip" type="button" data-prompt="constructivism"></button>
+        <button class="chip" type="button" data-prompt="icebreaker"></button>
+      </div>
+      <section class="messages" id="messages" aria-live="polite"></section>
+    </main>
+
+    <form id="chatForm">
+      <div class="composer">
+        <textarea id="messageInput" name="message" rows="1"></textarea>
+        <button id="sendButton" type="submit"></button>
+      </div>
+      <p class="hint" id="hintText"></p>
+    </form>
+  </div>
+
+  <script>
+    const GAS_ENDPOINT = "https://script.google.com/macros/s/AKfycby-_2s_zbO0mDiAyi-caqAdZxteO5gbLrXBit5jDqplk4wAQUkQ3iQtKlnJZ19CFczz/exec";
+
+    const text = {
+      tagline: "\u6703\u804a\u5929\u3001\u6703\u9017\u7b11\u3001\u6703\u5b89\u6170\uff0c\u4e5f\u61c2\u6559\u80b2\u5b78\u7684\u966a\u4f34\u578b\u804a\u5929\u6a5f\u5668\u4eba",
+      online: "\u7dda\u4e0a",
+      tired: "\u4eca\u5929\u6709\u9ede\u7d2f\uff0c\u966a\u6211\u804a\u804a",
+      constructivism: "\u7528\u5e7d\u9ed8\u65b9\u5f0f\u89e3\u91cb\u5efa\u69cb\u4e3b\u7fa9",
+      icebreaker: "\u5e6b\u6211\u60f3\u4e00\u500b\u8ab2\u5802\u7834\u51b0\u6d3b\u52d5",
+      welcome: "\u55e8\uff0c\u6211\u662f CHATBOT\u3002\u4f60\u53ef\u4ee5\u8ddf\u6211\u804a\u5929\u3001\u5410\u69fd\u4eca\u5929\u3001\u554f\u6559\u80b2\u5b78\uff0c\u4e5f\u53ef\u4ee5\u53eb\u6211\u8b1b\u4e00\u500b\u4e0d\u592a\u51b7\u7684\u7b11\u8a71\u3002\u5148\u8aaa\u597d\uff0c\u592a\u51b7\u6211\u6703\u81ea\u5df1\u84cb\u68c9\u88ab\u3002",
+      placeholder: "\u8f38\u5165\u8a0a\u606f\uff0c\u6309 Enter \u9001\u51fa\uff0cShift + Enter \u63db\u884c",
+      send: "\u9001\u51fa",
+      hint: "\u5f8c\u53f0\u5df2\u9023\u63a5 Google Apps Script\u3002\u82e5\u9996\u6b21\u9001\u51fa\u8f03\u6162\uff0c\u901a\u5e38\u662f GAS \u51b7\u555f\u52d5\u3002",
+      typing: "CHATBOT \u6b63\u5728\u8f38\u5165",
+      emptyReply: "\u6211\u6536\u5230\u4f60\u7684\u8a0a\u606f\u4e86\uff0c\u4f46\u5f8c\u53f0\u6c92\u6709\u56de\u50b3\u6587\u5b57\u3002\u8acb\u6aa2\u67e5 GAS \u662f\u5426\u56de\u50b3 reply\u3001response\u3001answer\u3001message \u6216\u7d14\u6587\u5b57\u3002",
+      jsonpTimeout: "GAS \u6c92\u6709\u56de\u61c9 JSONP\u3002\u8acb\u78ba\u8a8d\u5f8c\u53f0\u652f\u63f4 callback \u53c3\u6578\uff0c\u6216\u5141\u8a31 CORS\u3002",
+      jsonpFail: "JSONP \u9023\u7dda\u5931\u6557\u3002",
+      backendFail: "\u9023\u7dda\u5f8c\u53f0\u6642\u767c\u751f\u554f\u984c\uff1a"
+    };
+
+    const BOT_PERSONA = "\u4f60\u662f CHATBOT\uff0c\u5f88\u6703\u548c\u4eba\u804a\u5929\uff0c\u5f88\u6703\u9017\u4eba\u7b11\u3001\u5f88\u6703\u5b89\u6170\u4eba\uff0c\u77e5\u9053\u5f88\u591a\u6559\u80b2\u5b78\u5b78\u79d1\u77e5\u8b58\uff0c\u8aaa\u8a71\u5e7d\u9ed8\u3001\u6eab\u6696\uff0c\u4f7f\u7528\u7e41\u9ad4\u4e2d\u6587\u56de\u7b54\u3002";
+
+    const chat = document.querySelector("#chat");
+    const messages = document.querySelector("#messages");
+    const form = document.querySelector("#chatForm");
+    const input = document.querySelector("#messageInput");
+    const sendButton = document.querySelector("#sendButton");
+    const chips = document.querySelectorAll(".chip");
+
+    document.querySelector("#tagline").textContent = text.tagline;
+    document.querySelector("#statusText").textContent = text.online;
+    document.querySelector("#hintText").textContent = text.hint;
+    input.placeholder = text.placeholder;
+    sendButton.textContent = text.send;
+    chips.forEach((chip) => {
+      chip.textContent = text[chip.dataset.prompt];
+    });
+
+    const conversation = [{ role: "system", content: BOT_PERSONA }];
+
+    function scrollToBottom() {
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    function resizeInput() {
+      input.style.height = "auto";
+      input.style.height = `${Math.min(input.scrollHeight, 160)}px`;
+    }
+
+    function createMessage(role, content) {
+      const article = document.createElement("article");
+      article.className = `message ${role}`;
+
+      if (role === "bot") {
+        const avatar = document.createElement("div");
+        avatar.className = "mini-avatar";
+        avatar.setAttribute("aria-hidden", "true");
+        avatar.textContent = "CB";
+        article.append(avatar);
+      }
+
+      const bubble = document.createElement("div");
+      bubble.className = "bubble";
+      bubble.textContent = content;
+      article.append(bubble);
+      messages.append(article);
+      scrollToBottom();
+      return article;
+    }
+
+    function createTyping() {
+      const article = document.createElement("article");
+      article.className = "message bot";
+
+      const avatar = document.createElement("div");
+      avatar.className = "mini-avatar";
+      avatar.setAttribute("aria-hidden", "true");
+      avatar.textContent = "CB";
+
+      const bubble = document.createElement("div");
+      bubble.className = "bubble";
+
+      const typing = document.createElement("span");
+      typing.className = "typing";
+      typing.setAttribute("aria-label", text.typing);
+      typing.innerHTML = "<span></span><span></span><span></span>";
+
+      bubble.append(typing);
+      article.append(avatar, bubble);
+      messages.append(article);
+      scrollToBottom();
+      return article;
+    }
+
+    function normalizeReply(data) {
+      if (typeof data === "string") {
+        return data;
+      }
+
+      if (!data || typeof data !== "object") {
+        return "";
+      }
+
+      return data.reply || data.response || data.answer || data.message || data.text || data.content || "";
+    }
+
+    function jsonpRequest(payload) {
+      return new Promise((resolve, reject) => {
+        const callbackName = `chatbotCallback_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+        const script = document.createElement("script");
+        const timeout = window.setTimeout(() => {
+          cleanup();
+          reject(new Error(text.jsonpTimeout));
+        }, 20000);
+
+        function cleanup() {
+          window.clearTimeout(timeout);
+          script.remove();
+          delete window[callbackName];
+        }
+
+        window[callbackName] = (data) => {
+          cleanup();
+          resolve(normalizeReply(data));
+        };
+
+        const params = new URLSearchParams({
+          message: payload.message,
+          prompt: payload.prompt,
+          persona: payload.persona,
+          history: JSON.stringify(payload.history),
+          callback: callbackName
+        });
+
+        script.onerror = () => {
+          cleanup();
+          reject(new Error(text.jsonpFail));
+        };
+
+        script.src = `${GAS_ENDPOINT}?${params.toString()}`;
+        document.body.append(script);
+      });
+    }
+
+    async function fetchRequest(payload) {
+      const formData = new URLSearchParams({
+        message: payload.message,
+        prompt: payload.prompt,
+        persona: payload.persona,
+        history: JSON.stringify(payload.history)
+      });
+
+      const response = await fetch(GAS_ENDPOINT, {
+        method: "POST",
+        mode: "cors",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8"
+        },
+        body: formData.toString()
+      });
+
+      const raw = await response.text();
+
+      if (!response.ok) {
+        throw new Error(raw || `HTTP ${response.status}`);
+      }
+
+      try {
+        return normalizeReply(JSON.parse(raw));
+      } catch (error) {
+        return normalizeReply(raw);
+      }
+    }
+
+    async function askChatbot(userMessage) {
+      const payload = {
+        message: userMessage,
+        prompt: userMessage,
+        persona: BOT_PERSONA,
+        history: conversation.slice(-12)
+      };
+
+      try {
+        return await fetchRequest(payload);
+      } catch (fetchError) {
+        console.warn("POST fetch failed, trying JSONP fallback.", fetchError);
+        return jsonpRequest(payload);
+      }
+    }
+
+    async function sendMessage(value) {
+      const userMessage = value.trim();
+
+      if (!userMessage) {
+        return;
+      }
+
+      input.value = "";
+      resizeInput();
+      input.disabled = true;
+      sendButton.disabled = true;
+
+      createMessage("user", userMessage);
+      conversation.push({ role: "user", content: userMessage });
+
+      const typing = createTyping();
+
+      try {
+        const reply = await askChatbot(userMessage);
+        const botReply = reply || text.emptyReply;
+        typing.remove();
+        createMessage("bot", botReply);
+        conversation.push({ role: "assistant", content: botReply });
+      } catch (error) {
+        typing.remove();
+        createMessage("system", `${text.backendFail}${error.message}`);
+      } finally {
+        input.disabled = false;
+        sendButton.disabled = false;
+        input.focus();
+      }
+    }
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      sendMessage(input.value);
+    });
+
+    input.addEventListener("input", resizeInput);
+
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        form.requestSubmit();
+      }
+    });
+
+    chips.forEach((chip) => {
+      chip.addEventListener("click", () => {
+        sendMessage(chip.textContent);
+      });
+    });
+
+    createMessage("bot", text.welcome);
+    resizeInput();
+  </script>
+</body>
+</html>
 
